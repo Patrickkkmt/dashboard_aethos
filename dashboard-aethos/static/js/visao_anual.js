@@ -50,6 +50,22 @@
   // 2. CABEÇALHO E KPIs
   // ---------------------------------------------------------
 
+  // Meses fechados: o mês em andamento fica fora das médias (se for o único, entra mesmo assim)
+  const periodo = Aethos.lerDados('periodo-anual') || {};
+  const emAndamento = Number.isInteger(periodo.mes_em_andamento) ? periodo.mes_em_andamento : -1;
+  let mesesFechados = meses.map((_, i) => i).filter((i) => i !== emAndamento);
+  if (!mesesFechados.length) mesesFechados = meses.map((_, i) => i);
+  const decimal = (v) => (Math.round(v * 10) / 10).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const descMeses = `${mesesFechados.length} ${mesesFechados.length === 1 ? 'mês fechado' : 'meses fechados'}`;
+
+  // Reuniões agendadas e realizadas (agendadas − no-show) por mês
+  const agendadasMes = meses.map((_, i) => soma(vendedores.map((v) => v.data[i])));
+  const noshowMes = meses.map((_, i) => soma(noshow.map((v) => v.data[i])));
+  const agendadasFechados = soma(mesesFechados.map((i) => agendadasMes[i]));
+  const noshowFechados = soma(mesesFechados.map((i) => noshowMes[i]));
+  const mediaAgendadas = agendadasFechados / mesesFechados.length;
+  const mediaRealizadas = (agendadasFechados - noshowFechados) / mesesFechados.length;
+
   const totalAno = soma(leads.total);
   const fbAno = soma(leads.fb);
   const orgAno = soma(leads.org);
@@ -60,12 +76,32 @@
     { rotulo: 'Facebook Ads', valor: num(fbAno), sub: `${pct(fbAno, totalAno)} do total`, cor: 'azul' },
     { rotulo: 'Orgânico', valor: num(orgAno), sub: `${pct(orgAno, totalAno)} do total`, cor: 'verde' },
     {
-      rotulo: 'Média mensal',
+      rotulo: 'Média mensal de leads',
       valor: num(Math.round(totalAno / qtdMeses)),
       sub: totalAno ? `melhor mês: ${meses[melhorIdx]} (${num(leads.total[melhorIdx])})` : 'sem dados ainda',
       cor: 'marinho',
     },
+    {
+      rotulo: 'Reuniões realizadas/mês',
+      valor: agendadasFechados ? decimal(mediaRealizadas) : '–',
+      sub: agendadasFechados
+        ? `${decimal(mediaAgendadas)} agendadas · ${noshowFechados ? `${pct(noshowFechados, agendadasFechados)} no-show` : 'sem no-show registrado'}`
+        : 'sem reuniões registradas',
+      cor: 'ambar',
+    },
   ]);
+  document.querySelector('#kpi-strip .kpi:last-child')?.setAttribute('title',
+    `Média de ${descMeses}. Realizadas = agendadas − no-shows.`);
+
+  // Média de reuniões agendadas por vendedor (só os meses em que a pessoa estava no time)
+  document.getElementById('medias-vend-titulo')?.setAttribute('title', `Média de ${descMeses}, contando só os meses em que cada vendedor estava no time`);
+  Aethos.renderLegenda(document.getElementById('legend-medias-vend'), vendedores
+    .map((v, i) => {
+      const valores = mesesFechados.map((m) => v.data[m]).filter((x) => x !== null && x !== undefined);
+      return { nome: v.nome, i, media: valores.length ? soma(valores) / valores.length : null };
+    })
+    .filter((v) => v.media !== null)
+    .map((v) => ({ cor: Aethos.corVendedor(v.nome, v.i), rotulo: v.nome, valor: decimal(v.media) })));
 
   // ---------------------------------------------------------
   // 3. HELPERS DE GRÁFICO

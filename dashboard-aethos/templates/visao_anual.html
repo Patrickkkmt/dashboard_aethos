@@ -12,7 +12,7 @@
 
 <!-- Indicadores do ano (preenchidos pelo visao_anual.js) -->
 <section class="container">
-  <div class="kpi-grid kpi-grid--4" id="kpi-strip"></div>
+  <div class="kpi-grid kpi-grid--5" id="kpi-strip"></div>
 </section>
 
 {% set titulo_analise = 'Análise do ano' %}
@@ -38,6 +38,10 @@
       <div>
         <h2 class="card__title">Distribuição por vendedor</h2>
         <p class="card__subtitle">Leads passados para o time em cada mês (total do ano na legenda)</p>
+      </div>
+      <div class="medias">
+        <span class="medias__titulo" id="medias-vend-titulo">Média de reuniões agendadas por mês</span>
+        <div class="legend" id="legend-medias-vend"></div>
       </div>
     </div>
     <div class="card__accent"></div>
@@ -120,6 +124,7 @@
 
 <!-- Dados enviados pelo Flask (lidos pelo visao_anual.js) -->
 <script id="dados-anual" type="application/json">{{ dados_anuais | tojson }}</script>
+<script id="periodo-anual" type="application/json">{{ {'mes_em_andamento': mes_em_andamento} | tojson }}</script>
 {% else %}
 {% set descricao_vazio = 'os gráficos do ano' %}
 {% include '_vazio.html' %}

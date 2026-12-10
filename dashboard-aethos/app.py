@@ -446,6 +446,8 @@ def visao_anual():
         anos=sorted(anos, reverse=True),
         escolhido=escolhido,
         em_andamento=escolhido == atual,
+        # mês ainda aberto (0 = janeiro): fica fora das médias para não puxar o número para baixo
+        mes_em_andamento=datetime.now(FUSO_BRASILIA).month - 1 if escolhido == atual else None,
         analise=ler_json(ARQUIVO_ANALISE_ANUAL, None) if escolhido == atual else None,
         status=status_atualizacao("anual", ARQUIVO_ANUAL),
     )
