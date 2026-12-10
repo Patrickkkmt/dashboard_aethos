@@ -363,10 +363,12 @@
     });
 
     // ---- No-show por vendedor: mesmo formato, com o % sobre as reuniões de cada um ----
+    // A taxa usa a mesma base do quadradinho "Reuniões realizadas/mês": só os meses fechados
+    // (as reuniões do mês em andamento ainda podem não ter acontecido)
     const totalNoshow = soma(noshow.flatMap((v) => v.data));
-    const totalReunioes = soma(vendedores.flatMap((v) => v.data));
     document.querySelector('#pill-noshow strong').textContent =
-      totalNoshow && totalReunioes ? `${num(totalNoshow)} · ${pct(totalNoshow, totalReunioes)} das reuniões` : num(totalNoshow);
+      noshowFechados && agendadasFechados ? `${num(totalNoshow)} · ${pct(noshowFechados, agendadasFechados)} das reuniões` : num(totalNoshow);
+    document.getElementById('pill-noshow').title = `Taxa calculada sobre os ${descMeses}`;
     if (!totalNoshow) {
       document.getElementById('box-noshow').hidden = true;
       document.getElementById('noshow-vazio').hidden = false;
