@@ -40,9 +40,11 @@
     while (a.length < qtdMeses) a.push(0);
     return a;
   };
-  const vendedores = Object.entries(bruto.vendedores || {})
+  const porVendedor = (obj) => Object.entries(obj || {})
     .map(([nome, data]) => ({ nome, data: cortarVendedor(data) }))
     .sort((a, b) => Aethos.ordemVendedor(a.nome) - Aethos.ordemVendedor(b.nome));
+  const vendedores = porVendedor(bruto.vendedores);
+  const noshow = porVendedor(bruto.noshow);
 
   // ---------------------------------------------------------
   // 2. CABEÇALHO E KPIs
@@ -320,13 +322,48 @@
     graficoQualidade('chartQualidadeOrg', bruto.qualidade_org);
 
     // ---- Vendedores: barras agrupadas por mês, total do ano na legenda ----
-    const qtdBarras = Math.max(qtdMeses * vendedores.length, 1);
-    new Chart(document.getElementById('chartVendedores'), {
+    graficoPorVendedor('chartVendedores', vendedores, {
+      footer: (itens) => `Total do mês: ${num(soma(itens.map((i) => i.parsed.y)))}`,
+    });
+
+    // ---- No-show por vendedor: mesmo formato, com o % sobre as reuniões de cada um ----
+    const totalNoshow = soma(noshow.flatMap((v) => v.data));
+    const totalReunioes = soma(vendedores.flatMap((v) => v.data));
+    document.querySelector('#pill-noshow strong').textContent =
+      totalNoshow && totalReunioes ? `${num(totalNoshow)} · ${pct(totalNoshow, totalReunioes)} das reuniões` : num(totalNoshow);
+    if (!totalNoshow) {
+      document.getElementById('box-noshow').hidden = true;
+      document.getElementById('noshow-vazio').hidden = false;
+    } else {
+      const reunioesDe = (nome, i) => vendedores.find((v) => v.nome === nome)?.data[i] || 0;
+      graficoPorVendedor('chartNoshow', noshow, {
+        label: (ctx) => {
+          const reun = reunioesDe(ctx.dataset.nome, ctx.dataIndex);
+          const extra = reun ? ` (${pct(ctx.parsed.y, reun, 0)} de ${num(reun)} reuniões)` : '';
+          return ` ${ctx.dataset.nome}: ${num(ctx.parsed.y)}${extra}`;
+        },
+        footer: (itens) => {
+          const ns = soma(itens.map((i) => i.parsed.y));
+          const reun = soma(vendedores.map((v) => v.data[itens[0]?.dataIndex] || 0));
+          return `Total do mês: ${num(ns)}${reun ? ` (${pct(ns, reun, 0)} das reuniões)` : ''}`;
+        },
+      });
+    }
+
+    // ---- Motivos de perda: começa no modo tabela ----
+    renderMapaCalor('perdas-fb-tabela', perdasFb, CORES.fb);
+    renderMapaCalor('perdas-org-tabela', perdasOrg, CORES.orgCalor);
+  }
+
+  // Barras agrupadas por mês, uma cor fixa por vendedor
+  function graficoPorVendedor(canvasId, lista, textos) {
+    const qtdBarras = Math.max(qtdMeses * lista.length, 1);
+    new Chart(document.getElementById(canvasId), {
       type: 'bar',
       plugins: PLUGINS,
       data: {
         labels: meses,
-        datasets: vendedores.map((v, i) => serie(v.nome, v.data, {
+        datasets: lista.map((v, i) => serie(v.nome, v.data, {
           backgroundColor: Aethos.corVendedor(v.nome, i),
           skipNull: true, // mês sem a pessoa no time: as outras barras ocupam o espaço
           borderRadius: 4,
@@ -351,18 +388,14 @@
             filter: (item) => item.raw !== null, // quem não estava no time naquele mês não aparece
             itemSort: (a, b) => b.parsed.y - a.parsed.y,
             callbacks: {
-              label: tooltipNome,
-              footer: (itens) => `Total do mês: ${num(soma(itens.map((i) => i.parsed.y)))}`,
+              label: textos.label || tooltipNome,
+              footer: textos.footer,
             },
           },
         },
         scales: { x: eixoX, y: { ...eixoY, grace: '12%' } },
       },
     });
-
-    // ---- Motivos de perda: começa no modo tabela ----
-    renderMapaCalor('perdas-fb-tabela', perdasFb, CORES.fb);
-    renderMapaCalor('perdas-org-tabela', perdasOrg, CORES.orgCalor);
   }
 
   Aethos.aoCarregar(criarGraficos);

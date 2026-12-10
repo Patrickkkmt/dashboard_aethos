@@ -95,6 +95,7 @@ FALLBACK_ANUAL = {
     "perdas_fb": [],
     "perdas_org": [],
     "vendedores": {"Luan": [], "Luiz": [], "Fernando": [], "Karine": []},
+    "noshow": {},
 }
 
 
@@ -287,15 +288,21 @@ def vendedores_do_mes(dados: dict, chave_mes: str) -> dict:
 
 
 def vendedores_do_ano(dados: dict, ano: str) -> dict:
-    """No anual, os meses fora do período ficam vazios (sem barra); quem não esteve no ano some."""
-    resultado = {}
-    for nome, serie in (dados.get("vendedores") or {}).items():
-        valores = list(serie or [])
-        ativos = [vendedor_ativo(nome, f"{ano}-{i + 1:02d}") for i in range(12)]
-        if not any(ativos):
-            continue
-        resultado[nome] = [v if (i < 12 and ativos[i]) else None for i, v in enumerate(valores)]
-    return {**dados, "vendedores": resultado}
+    """
+    No anual (reuniões e no-shows por vendedor), os meses fora do período ficam
+    vazios (sem barra) e quem não esteve no time naquele ano some.
+    """
+    def filtrar(series: dict) -> dict:
+        resultado = {}
+        for nome, serie in (series or {}).items():
+            valores = list(serie or [])
+            ativos = [vendedor_ativo(nome, f"{ano}-{i + 1:02d}") for i in range(12)]
+            if not any(ativos):
+                continue
+            resultado[nome] = [v if (i < 12 and ativos[i]) else None for i, v in enumerate(valores)]
+        return resultado
+
+    return {**dados, "vendedores": filtrar(dados.get("vendedores")), "noshow": filtrar(dados.get("noshow"))}
 
 
 def escolher(pedido, disponiveis, padrao):

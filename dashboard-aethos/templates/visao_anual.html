@@ -44,6 +44,20 @@
     <div class="chart-box" style="--h: 320px"><canvas id="chartVendedores"></canvas></div>
   </article>
 
+  <!-- No-show por vendedor -->
+  <article class="card span-2">
+    <div class="card__head">
+      <div>
+        <h2 class="card__title">No-shows por vendedor em cada mês</h2>
+        <p class="card__subtitle">Reuniões em que o lead não compareceu. Passe o mouse para ver o % sobre as reuniões do vendedor.</p>
+      </div>
+      <span class="pill" id="pill-noshow">Total: <strong>0</strong></span>
+    </div>
+    <div class="card__accent"></div>
+    <div class="chart-box" id="box-noshow" style="--h: 300px"><canvas id="chartNoshow"></canvas></div>
+    <p class="card__vazio" id="noshow-vazio" hidden>Nenhum no-show registrado neste ano na planilha.</p>
+  </article>
+
   <!-- Qualidade FB -->
   <article class="card">
     <div class="card__head">

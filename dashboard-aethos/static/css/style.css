@@ -206,6 +206,14 @@ a { color: inherit; }
   .periodo__select { flex: 1; min-width: 0; }
 }
 
+/* Texto no lugar de um gráfico sem dados */
+.card__vazio {
+  padding: 28px 8px 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
 /* ---------- Indicadores (KPIs) ---------- */
 .kpi-grid {
   display: grid;
