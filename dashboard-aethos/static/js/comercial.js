@@ -528,11 +528,24 @@
           plugins: {
             legend: { display: !!q.empilhado, position: 'bottom' },
             tooltip: {
-              filter: (item) => item.raw !== null && (!q.empilhado || item.raw > 0),
+              // Contratos: só os canais com contrato; num mês vazio fica uma linha só, com o aviso
+              filter: (item, indice, itens) => (!q.empilhado ? true : itens.some((x) => x.raw > 0) ? item.raw > 0 : indice === 0),
               callbacks: {
-                title: (itens) => { const i = itens[0].dataIndex; return `${NOMES_MES[i] || meses[i]}${i === emAndamento ? ' (em andamento)' : ''}`; },
-                label: (ctx) => (q.empilhado ? ` ${ctx.dataset.label}: ${num(ctx.raw)}` : q.dica(ctx.chart.$serie.porMes[ctx.dataIndex])),
-                footer: (itens) => (q.empilhado ? `Total: ${num(soma(itens.map((i) => i.raw)))} contrato(s)` : ''),
+                title: (itens) => {
+                  if (!itens.length) return '';
+                  const i = itens[0].dataIndex;
+                  return `${NOMES_MES[i] || meses[i]}${i === emAndamento ? ' (em andamento)' : ''}`;
+                },
+                label: (ctx) => {
+                  const m = ctx.chart.$serie.porMes[ctx.dataIndex];
+                  if (!m) return ' Fora do time';
+                  if (!m.contratos) return ' Sem contratos';
+                  return q.empilhado ? ` ${ctx.dataset.label}: ${num(ctx.raw)}` : q.dica(m);
+                },
+                footer: (itens) => {
+                  const m = itens.length ? itens[0].chart.$serie.porMes[itens[0].dataIndex] : null;
+                  return q.empilhado && m && m.contratos ? `Total: ${num(m.contratos)} contrato${m.contratos === 1 ? '' : 's'}` : '';
+                },
               },
             },
             datalabels: q.empilhado
