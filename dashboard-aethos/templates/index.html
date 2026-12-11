@@ -86,6 +86,85 @@
 
 </main>
 
+<!-- Informações comerciais (preenchidas pelo comercial.js; some se a planilha não tiver os quadros) -->
+<section class="container secao" id="secao-comercial" hidden>
+  <div class="secao__head">
+    <div>
+      <h2 class="secao__titulo">Informações comerciais</h2>
+      <p class="secao__sub">Conversão = contratos fechados ÷ reuniões realizadas (agendadas − no-show). Valores somam Facebook Ads e Orgânico.</p>
+    </div>
+  </div>
+  <div class="kpi-grid kpi-grid--4" id="kpi-comercial"></div>
+
+  <div class="charts-grid">
+
+    <!-- Conversão por vendedor -->
+    <article class="card">
+      <div class="card__head">
+        <div>
+          <h2 class="card__title">Conversão por vendedor</h2>
+          <p class="card__subtitle">Contratos fechados sobre as reuniões realizadas</p>
+        </div>
+      </div>
+      <div class="card__accent"></div>
+      <div class="podio" id="podio-conversao"></div>
+      <div class="chart-box" id="box-conversao" style="--h: 220px"><canvas id="chartConversao"></canvas></div>
+    </article>
+
+    <!-- Valor vendido -->
+    <article class="card">
+      <div class="card__head">
+        <div>
+          <h2 class="card__title">Valor vendido por vendedor</h2>
+          <p class="card__subtitle">Implantação e mensalidade. O ranking é pela implantação.</p>
+        </div>
+      </div>
+      <div class="card__accent"></div>
+      <div class="podio" id="podio-valor"></div>
+      <div class="chart-box" style="--h: 260px"><canvas id="chartValor"></canvas></div>
+    </article>
+
+    <!-- Contratos fechados -->
+    <article class="card">
+      <div class="card__head">
+        <div>
+          <h2 class="card__title">Contratos fechados</h2>
+          <p class="card__subtitle">Quantidade por vendedor, separada por canal</p>
+        </div>
+      </div>
+      <div class="card__accent"></div>
+      <div class="podio" id="podio-contratos"></div>
+      <div class="chart-box" style="--h: 260px"><canvas id="chartContratos"></canvas></div>
+    </article>
+
+    <!-- Ticket médio -->
+    <article class="card">
+      <div class="card__head">
+        <div>
+          <h2 class="card__title">Ticket médio de implantação</h2>
+          <p class="card__subtitle">Implantação vendida ÷ contratos de cada vendedor</p>
+        </div>
+      </div>
+      <div class="card__accent"></div>
+      <div class="chart-box" style="--h: 300px"><canvas id="chartTicket"></canvas></div>
+    </article>
+
+    <!-- Funil comercial -->
+    <article class="card span-2">
+      <div class="card__head">
+        <div>
+          <h2 class="card__title">Funil comercial por vendedor</h2>
+          <p class="card__subtitle">Agendada → Realizada → Contrato fechado. Entre parênteses, o % sobre a etapa anterior. O ranking é contratos ÷ agendadas.</p>
+        </div>
+      </div>
+      <div class="card__accent"></div>
+      <div class="podio" id="podio-funil"></div>
+      <div class="chart-box" id="box-funil-comercial" style="--h: 320px"><canvas id="chartFunilComercial"></canvas></div>
+    </article>
+
+  </div>
+</section>
+
 <!-- Dados enviados pelo Flask (lidos pelo dashboard.js) -->
 <script id="dados-mensal" type="application/json">{{ dados | tojson }}</script>
 <script id="comparativo" type="application/json">{{ comparativo | tojson }}</script>
@@ -98,5 +177,6 @@
 {% block scripts %}
 {% if tem_dados %}
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/comercial.js') }}"></script>
 {% endif %}
 {% endblock %}

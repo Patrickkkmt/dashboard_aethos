@@ -284,7 +284,11 @@ def vendedores_do_mes(dados: dict, chave_mes: str) -> dict:
     """Tira do gráfico mensal quem não estava no time naquele mês."""
     vend = dados.get("vendedores") or {}
     pares = [(n, v) for n, v in zip(vend.get("labels") or [], vend.get("data") or []) if vendedor_ativo(n, chave_mes)]
-    return {**dados, "vendedores": {"labels": [n for n, _ in pares], "data": [v for _, v in pares]}}
+    resultado = {**dados, "vendedores": {"labels": [n for n, _ in pares], "data": [v for _, v in pares]}}
+    if isinstance(dados.get("comercial"), list):
+        resultado["comercial"] = [v for v in dados["comercial"]
+                                  if isinstance(v, dict) and vendedor_ativo(v.get("nome", ""), chave_mes)]
+    return resultado
 
 
 def vendedores_do_ano(dados: dict, ano: str) -> dict:
@@ -302,7 +306,10 @@ def vendedores_do_ano(dados: dict, ano: str) -> dict:
             resultado[nome] = [v if (i < 12 and ativos[i]) else None for i, v in enumerate(valores)]
         return resultado
 
-    return {**dados, "vendedores": filtrar(dados.get("vendedores")), "noshow": filtrar(dados.get("noshow"))}
+    resultado = {**dados, "vendedores": filtrar(dados.get("vendedores")), "noshow": filtrar(dados.get("noshow"))}
+    if isinstance(dados.get("comercial"), dict):
+        resultado["comercial"] = {chave: filtrar(series) for chave, series in dados["comercial"].items()}
+    return resultado
 
 
 def escolher(pedido, disponiveis, padrao):
