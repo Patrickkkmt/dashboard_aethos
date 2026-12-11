@@ -34,10 +34,18 @@
         </span>
       </a>
 
-      <nav class="tabs" aria-label="Páginas do painel">
-        <a href="/" class="tabs__item {% if pagina == 'mensal' %}is-active{% endif %}" {% if pagina == 'mensal' %}aria-current="page"{% endif %}>Mensal</a>
-        <a href="/visao-anual" class="tabs__item {% if pagina == 'anual' %}is-active{% endif %}" {% if pagina == 'anual' %}aria-current="page"{% endif %}>Anual</a>
-      </nav>
+      <div class="header__nav">
+        <nav class="tabs" aria-label="Período do painel">
+          <a href="{{ links.mensal if links else '/' }}" class="tabs__item {% if pagina == 'mensal' %}is-active{% endif %}" {% if pagina == 'mensal' %}aria-current="page"{% endif %}>Mensal</a>
+          <a href="{{ links.anual if links else '/visao-anual' }}" class="tabs__item {% if pagina == 'anual' %}is-active{% endif %}" {% if pagina == 'anual' %}aria-current="page"{% endif %}>Anual</a>
+        </nav>
+        {% if links %}
+        <nav class="tabs" aria-label="Visão do painel">
+          <a href="{{ links.sdr }}" class="tabs__item {% if visao != 'vendedores' %}is-active{% endif %}" {% if visao != 'vendedores' %}aria-current="true"{% endif %}>SDR</a>
+          <a href="{{ links.vendedores }}" class="tabs__item {% if visao == 'vendedores' %}is-active{% endif %}" {% if visao == 'vendedores' %}aria-current="true"{% endif %}>Vendedores</a>
+        </nav>
+        {% endif %}
+      </div>
 
       <div class="header__meta">
         {% block header_meta %}{% endblock %}

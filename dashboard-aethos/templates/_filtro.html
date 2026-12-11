@@ -1,6 +1,7 @@
 {# Filtro de período: troca o mês (página mensal) ou o ano (página anual) #}
 <section class="container periodo">
   <form class="periodo__form" method="get" action="">
+    {% if visao == 'vendedores' %}<input type="hidden" name="visao" value="vendedores" />{% endif %}
     {% if pagina == 'mensal' %}
     <label class="periodo__rotulo" for="filtro-periodo">Mês</label>
     <select class="periodo__select" id="filtro-periodo" name="mes" onchange="this.form.submit()">

@@ -1,5 +1,5 @@
 /* =========================================================
-   comercial.js — seção "Informações comerciais"
+   comercial.js — visão "Vendedores" (botão SDR / Vendedores do cabeçalho)
    Página Mensal: KPIs do mês, rankings com pódio e funil por vendedor.
    Página Anual: KPIs do ano, conversão e ticket por mês, médias e tabela.
 
@@ -72,6 +72,13 @@
       </span>`).join('');
   }
 
+  // Troca o aviso "sem números" pelos gráficos
+  const mostrarSecao = () => {
+    document.getElementById('secao-comercial').hidden = false;
+    const vazio = document.getElementById('comercial-vazio');
+    if (vazio) vazio.closest('section').hidden = true;
+  };
+
   const altura = (id, px) => document.getElementById(id)?.style.setProperty('--h', `${px}px`);
 
   // =========================================================
@@ -80,7 +87,7 @@
   function paginaMensal(dados) {
     const vendedores = ordenarVendedores((dados.comercial || []).map(metricas));
     if (!vendedores.length) return;
-    document.getElementById('secao-comercial').hidden = false;
+    mostrarSecao();
     const time = somarTime(vendedores);
     const nomes = vendedores.map((v) => v.nome);
     const coresVend = vendedores.map((v, i) => Aethos.corVendedor(v.nome, i));
@@ -301,7 +308,7 @@
     })).filter((v) => v.porMes.some(Boolean));
     if (!vendedores.length) return;
 
-    document.getElementById('secao-comercial').hidden = false;
+    mostrarSecao();
     const time = somarTime(vendedores);
     const timePorMes = meses.map((_, i) => somarTime(vendedores.map((v) => v.porMes[i]).filter(Boolean)));
     const descFechados = `${fechados.length} ${fechados.length === 1 ? 'mês fechado' : 'meses fechados'}`;

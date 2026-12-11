@@ -111,6 +111,7 @@ a { color: inherit; }
 .tabs__item:hover { color: #fff; }
 .tabs__item.is-active { background: var(--green); color: var(--navy); }
 
+.header__nav { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .header__meta { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
 
 /* Selo "Atualizado há…" no cabeçalho */
@@ -454,23 +455,10 @@ a { color: inherit; }
   font-size: 12px;
 }
 
-/* ---------- Seção "Informações comerciais" ---------- */
-.secao__head {
-  border-top: 1px solid var(--card-border);
-  padding-top: 28px;
-  margin-top: 4px;
-}
-.secao__titulo {
-  display: flex; align-items: center; gap: 10px;
-  color: var(--navy); font-size: 20px; font-weight: 700;
-}
-.secao__titulo::before {
-  content: '';
-  width: 4px; height: 20px; border-radius: 2px;
-  background: var(--green);
-}
-.secao__sub { color: var(--muted); font-size: 13px; margin-top: 4px; max-width: 80ch; }
-.secao .kpi-grid { margin-top: 16px; }
+/* ---------- Visão "Vendedores" ---------- */
+.secao__nota { color: var(--muted); font-size: 12px; margin-top: 10px; }
+.secao-vazia { margin-top: 24px; margin-bottom: 28px; }
+.secao-vazia .vazio { margin: 0 auto; }
 
 /* Pódio: 1º ouro, 2º prata, 3º bronze */
 .podio { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 16px; }
@@ -556,9 +544,11 @@ a { color: inherit; }
   .span-2 { grid-column: span 2; }
   .analise__grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 }
-@media (max-width: 860px) {
+@media (max-width: 1200px) {
   .header__inner { grid-template-columns: 1fr auto; }
-  .tabs { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+  .header__nav { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+  .tabs { flex: 1; max-width: 420px; }
+  .header__nav { justify-content: center; }
   .tabs__item { flex: 1; text-align: center; }
 }
 @media (max-width: 639px) {
@@ -572,4 +562,6 @@ a { color: inherit; }
   .card { padding: 18px; }
   .kpi__value { font-size: 23px; }
   .brand__title { font-size: 17px; }
+  .header__nav { gap: 8px; }
+  .tabs__item { padding: 7px 10px; font-size: 13px; }
 }

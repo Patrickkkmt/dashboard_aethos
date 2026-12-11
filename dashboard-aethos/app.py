@@ -29,7 +29,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, url_for
 
 BASE_DIR = Path(__file__).resolve().parent
 ARQUIVO_MENSAL = BASE_DIR / "dados.json"
@@ -415,6 +415,25 @@ def disparar_n8n() -> list:
 # =========================================================
 # PÁGINAS
 # =========================================================
+def visao_escolhida() -> str:
+    """Botão SDR / Vendedores do cabeçalho (?visao=vendedores). O padrão é SDR."""
+    return "vendedores" if request.args.get("visao") == "vendedores" else "sdr"
+
+
+def links_navegacao(pagina: str, escolhido, visao: str) -> dict:
+    """Links dos botões do cabeçalho.
+    Mensal/Anual mantêm a visão (SDR ou Vendedores); SDR/Vendedores mantêm o mês ou o ano escolhido."""
+    extra = {"visao": "vendedores"} if visao == "vendedores" else {}
+    endpoint = "dashboard" if pagina == "mensal" else "visao_anual"
+    periodo = {("mes" if pagina == "mensal" else "ano"): escolhido} if escolhido else {}
+    return {
+        "mensal": url_for("dashboard", **extra),
+        "anual": url_for("visao_anual", **extra),
+        "sdr": url_for(endpoint, **periodo),
+        "vendedores": url_for(endpoint, **periodo, visao="vendedores"),
+    }
+
+
 @app.route("/")
 def dashboard():
     status = status_atualizacao("mensal", ARQUIVO_MENSAL)
@@ -423,9 +442,12 @@ def dashboard():
     atual = pacote["mes_atual"] or chave_do_mes(datetime.now(FUSO_BRASILIA))
     escolhido = escolher(request.args.get("mes"), meses, atual)
     em_andamento = escolhido == atual
+    visao = visao_escolhida()
     return render_template(
         "index.html",
         pagina="mensal",
+        visao=visao,
+        links=links_navegacao("mensal", escolhido, visao),
         tem_dados=bool(escolhido),
         dados=vendedores_do_mes(meses[escolhido], escolhido) if escolhido else FALLBACK_MENSAL,
         filtro=opcoes_de_meses(meses),
@@ -445,9 +467,12 @@ def visao_anual():
     anos = pacote["anos"]
     atual = pacote["ano_atual"] or str(datetime.now(FUSO_BRASILIA).year)
     escolhido = escolher(request.args.get("ano"), anos, atual)
+    visao = visao_escolhida()
     return render_template(
         "visao_anual.html",
         pagina="anual",
+        visao=visao,
+        links=links_navegacao("anual", escolhido, visao),
         tem_dados=bool(escolhido),
         dados_anuais=vendedores_do_ano(anos[escolhido], escolhido) if escolhido else FALLBACK_ANUAL,
         anos=sorted(anos, reverse=True),
