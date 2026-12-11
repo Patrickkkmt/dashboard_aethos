@@ -463,6 +463,57 @@ a { color: inherit; }
 .total-vendas__sub { font-size: 12px; font-weight: 600; color: var(--text-2); }
 .secao-vazia .vazio { margin: 0 auto; }
 
+/* Referência (média) no cabeçalho do card: o tracejado é o mesmo da linha do gráfico */
+.pill--ref {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--amber-soft); color: var(--amber-dark); border-color: #f6dcb0;
+}
+.pill--ref::before { content: ''; width: 16px; border-top: 2px dashed var(--amber); }
+
+/* Mapa de calor da conversão */
+.escala { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.escala__barra { width: 90px; height: 10px; border-radius: 3px; background: linear-gradient(to right, rgba(133, 196, 65, .16), #85c441); }
+.heatmap--conv .heatmap__motivo { min-width: 112px; font-weight: 600; color: var(--navy); }
+.heatmap--conv .heatmap__motivo .legend__swatch { display: inline-block; margin-right: 8px; vertical-align: -1px; }
+.heatmap--conv th small { display: block; font-size: 9px; font-weight: 600; color: var(--green-dark); text-transform: uppercase; letter-spacing: .03em; }
+.heatmap--conv th.is-andamento { color: var(--green-dark); }
+.heatmap--conv td.hm-c { min-width: 54px; padding: 7px 4px 6px; cursor: default; color: var(--navy); background: var(--bg); line-height: 1.2; }
+.heatmap--conv td.hm-c small { display: block; font-size: 10px; font-weight: 500; color: var(--text-2); margin-top: 1px; }
+.heatmap--conv td.hm-c:focus-visible { outline: 2px solid var(--navy); outline-offset: 0; }
+.heatmap--conv td.is-zero { color: var(--muted); }
+.heatmap--conv td.is-zero small { color: var(--muted); }
+.heatmap--conv td.is-vazia { color: #c9d2db; }
+.heatmap--conv td.is-fora { background: repeating-linear-gradient(135deg, #f4f6f9 0 6px, #e9edf2 6px 8px); }
+.heatmap--conv .hm-ano { font-weight: 700; font-size: 13px; box-shadow: inset 3px 0 0 var(--navy); }
+.heatmap--conv th.hm-ano { box-shadow: none; color: var(--navy); }
+.heatmap--conv tfoot .heatmap__motivo { background: var(--card); }
+.hm-dica {
+  position: fixed; z-index: 60; pointer-events: none;
+  background: var(--navy); color: #cbd5e1;
+  border-radius: 8px; padding: 10px 12px;
+  font-size: 12px; line-height: 1.5;
+  box-shadow: 0 10px 30px rgba(26, 40, 54, .25);
+  display: flex; flex-direction: column;
+}
+.hm-dica strong { color: #f8fafc; font-weight: 600; margin-bottom: 2px; }
+
+/* Mês a mês (seletor de vendedor) */
+.mesames { margin-top: 4px; }
+.mesames__barra {
+  display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px;
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--card-border);
+}
+.mesames__titulo { color: var(--navy); font-size: 18px; font-weight: 700; }
+.mesames__sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.mesames .charts-grid { padding-top: 16px; }
+.segmented--vendedores { flex-wrap: wrap; background: var(--card); border: 1px solid var(--card-border); }
+.segmented--vendedores button { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 7px 14px; }
+.segmented--vendedores button.is-active .legend__swatch { box-shadow: 0 0 0 2px #fff; }
+@media (min-width: 640px) {
+  .mesames__barra { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-bottom: 12px; }
+}
+
 /* Pódio: 1º ouro, 2º prata, 3º bronze */
 .podio { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 16px; }
 .podio__item {

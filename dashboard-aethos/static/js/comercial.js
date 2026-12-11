@@ -79,6 +79,84 @@
     if (vazio) vazio.closest('section').hidden = true;
   };
 
+  const NOMES_MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+  // Linha tracejada horizontal (média do ano / média por mês) com o texto ao lado
+  const pluginReferencia = {
+    id: 'referencia',
+    afterDatasetsDraw(chart, _args, opcoes) {
+      if (!opcoes || !Number.isFinite(opcoes.valor)) return;
+      const { ctx, chartArea, scales } = chart;
+      const y = scales.y.getPixelForValue(opcoes.valor);
+      if (y < chartArea.top || y > chartArea.bottom) return;
+      ctx.save();
+      ctx.strokeStyle = CORES.ambar;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(chartArea.left, y);
+      ctx.lineTo(chartArea.right, y);
+      ctx.stroke();
+      ctx.restore();
+    },
+  };
+
+  // Escreve "Sem contratos" / "Fora do time" na coluna do mês que não tem barra
+  const pluginAvisoMes = {
+    id: 'avisoMes',
+    afterDatasetsDraw(chart, _args, opcoes) {
+      const textos = opcoes && opcoes.textos;
+      if (!textos) return;
+      const { ctx, chartArea, scales } = chart;
+      ctx.save();
+      ctx.fillStyle = CORES.muted;
+      ctx.font = "500 10px 'DM Sans', sans-serif";
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      textos.forEach((texto, i) => {
+        if (!texto) return;
+        const x = scales.x.getPixelForValue(i);
+        ctx.save();
+        ctx.translate(x, chartArea.bottom - 6);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(texto, 0, 0);
+        ctx.restore();
+      });
+      ctx.restore();
+    },
+  };
+
+  // Dica do mapa de calor: aparece ao passar o mouse, ao focar com o teclado ou ao tocar
+  let dica;
+  function ligarDicas(caixa) {
+    if (!dica) {
+      dica = document.createElement('div');
+      dica.className = 'hm-dica';
+      dica.hidden = true;
+      document.body.appendChild(dica);
+    }
+    const mostrar = (td) => {
+      const [titulo, ...linhas] = td.dataset.tip.split('\n');
+      dica.innerHTML = `<strong>${escapeHtml(titulo)}</strong>${linhas.map((l) => `<span>${escapeHtml(l)}</span>`).join('')}`;
+      dica.hidden = false;
+      const r = td.getBoundingClientRect();
+      const d = dica.getBoundingClientRect();
+      const x = Math.min(Math.max(8, r.left + r.width / 2 - d.width / 2), window.innerWidth - d.width - 8);
+      const y = r.top - d.height - 8 < 8 ? r.bottom + 8 : r.top - d.height - 8;
+      dica.style.left = `${x}px`;
+      dica.style.top = `${y}px`;
+    };
+    const esconder = () => { dica.hidden = true; };
+    const alvo = (e) => e.target.closest('td[data-tip]');
+    caixa.addEventListener('mouseover', (e) => { const td = alvo(e); if (td) mostrar(td); });
+    caixa.addEventListener('mouseout', (e) => { if (alvo(e)) esconder(); });
+    caixa.addEventListener('focusin', (e) => { const td = alvo(e); if (td) mostrar(td); });
+    caixa.addEventListener('focusout', esconder);
+    caixa.addEventListener('click', (e) => { const td = alvo(e); if (td) mostrar(td); });
+    caixa.addEventListener('scroll', esconder, { passive: true });
+    window.addEventListener('scroll', esconder, { passive: true });
+  }
+
   const altura = (id, px) => document.getElementById(id)?.style.setProperty('--h', `${px}px`);
 
   // =========================================================
@@ -380,64 +458,133 @@
     quadroTotal('impl');
     quadroTotal('mens');
 
-    // ---- 1. Conversão mensal de cada vendedor (linhas) ----
-    new Chart(document.getElementById('chartConvMensal'), {
-      type: 'line',
-      plugins: PLUGINS,
-      data: {
-        labels: meses,
-        datasets: vendedores.map((v, i) => ({
-          label: `${v.nome} (${taxa(v.contratos, v.realizadas)} no ano)`,
-          nome: v.nome,
-          data: v.porMes.map((m) => (m && m.realizadas ? (m.contratos / m.realizadas) * 100 : null)),
-          borderColor: Aethos.corVendedor(v.nome, i),
-          backgroundColor: Aethos.corVendedor(v.nome, i),
-          borderWidth: 2.5, cubicInterpolationMode: 'monotone', pointRadius: 3.5, pointHoverRadius: 6, spanGaps: false,
-        })),
-      },
-      options: {
-        plugins: {
-          legend: { position: 'bottom' },
-          datalabels: { display: false },
-          tooltip: {
-            filter: (item) => item.raw !== null,
-            itemSort: (a, b) => b.parsed.y - a.parsed.y,
-            callbacks: { label: (ctx) => {
-              const m = vendedores[ctx.datasetIndex].porMes[ctx.dataIndex];
-              return ` ${ctx.dataset.nome}: ${taxa(m.contratos, m.realizadas, 1)} (${num(m.contratos)} de ${num(m.realizadas)})`;
-            } },
+    // ---- 1. Conversão mensal: mapa de calor vendedor × mês (última coluna = ano) ----
+    const TETO = 0.4; // 40% ou mais = verde mais forte
+    const corConversao = (c) => Aethos.hexToRgba(CORES.verde, 0.16 + 0.84 * Math.min(c / TETO, 1));
+    const celula = (nome, quando, m, classe = '') => {
+      if (!m) return `<td class="hm-c is-fora ${classe}" tabindex="0" data-tip="${escapeHtml(`${nome} — ${quando}\nNão estava no time`)}"></td>`;
+      if (!m.realizadas) return `<td class="hm-c is-vazia ${classe}" tabindex="0" data-tip="${escapeHtml(`${nome} — ${quando}\nSem reuniões realizadas`)}">–</td>`;
+      const c = m.contratos / m.realizadas;
+      const dica = `${nome} — ${quando}\nConversão: ${taxa(m.contratos, m.realizadas, 1)}\nReuniões realizadas: ${num(m.realizadas)}\nContratos: ${num(m.contratos)}`;
+      const fundo = c > 0 ? ` style="background:${corConversao(c)}"` : '';
+      return `<td class="hm-c ${c > 0 ? '' : 'is-zero'} ${classe}"${fundo} tabindex="0" data-tip="${escapeHtml(dica)}">${taxa(m.contratos, m.realizadas, classe === 'hm-ano' ? 1 : 0)}<small>${num(m.contratos)}/${num(m.realizadas)}</small></td>`;
+    };
+    const cabecalhoMes = (rotuloMes, i) => (i === emAndamento
+      ? `<th class="is-andamento" title="Mês em andamento">${escapeHtml(rotuloMes)}<small>em andamento</small></th>`
+      : `<th>${escapeHtml(rotuloMes)}</th>`);
+    const anoEscolhido = document.getElementById('filtro-periodo')?.value || '';
+    const caixaHeatmap = document.getElementById('heatmap-conversao');
+    caixaHeatmap.innerHTML = `
+      <table class="heatmap heatmap--conv">
+        <thead><tr><th class="heatmap__motivo">Vendedor</th>${meses.map(cabecalhoMes).join('')}<th class="hm-ano">Ano</th></tr></thead>
+        <tbody>
+          ${vendedores.map((v, iv) => `<tr>
+            <th class="heatmap__motivo"><span class="legend__swatch" style="background:${Aethos.corVendedor(v.nome, iv)}"></span>${escapeHtml(v.nome)}</th>
+            ${v.porMes.map((m, i) => celula(v.nome, NOMES_MES[i] || meses[i], m)).join('')}
+            ${celula(v.nome, `ano ${anoEscolhido}`.trim(), v, 'hm-ano')}
+          </tr>`).join('')}
+        </tbody>
+        <tfoot><tr>
+          <th class="heatmap__motivo">Time</th>
+          ${timePorMes.map((m, i) => celula('Time', NOMES_MES[i] || meses[i], m)).join('')}
+          ${celula('Time', `ano ${anoEscolhido}`.trim(), time, 'hm-ano')}
+        </tr></tfoot>
+      </table>`;
+    ligarDicas(caixaHeatmap);
+
+    // ---- 2. Mês a mês: um seletor (Todos | vendedor) atualiza os 5 gráficos ----
+    const mediaFechados = (porMes, campo) => {
+      const ativos = fechados.map((i) => porMes[i]).filter(Boolean);
+      return ativos.length ? soma(ativos.map((m) => m[campo])) / ativos.length : null;
+    };
+    const decimal = (v) => (v === null ? '–' : v.toFixed(1).replace('.', ',').replace(',0', ''));
+    const QUADROS = [
+      { chave: 'ticketImpl', moeda: true, valor: (m) => m.ticketImpl, ref: (s) => s.ano.ticketImpl, refTexto: (r) => `Ticket do ano: ${moeda(r)}`,
+        dica: (m) => ` Ticket: ${moeda(m.ticketImpl)} (${moeda(m.implantacao)} ÷ ${num(m.contratos)} contrato${m.contratos === 1 ? '' : 's'})` },
+      { chave: 'ticketMens', moeda: true, valor: (m) => m.ticketMens, ref: (s) => s.ano.ticketMens, refTexto: (r) => `Ticket do ano: ${moeda(r)}`,
+        dica: (m) => ` Ticket: ${moeda(m.ticketMens)} (${moeda(m.mensalidade)} ÷ ${num(m.contratos)} contrato${m.contratos === 1 ? '' : 's'})` },
+      { chave: 'implantacao', moeda: true, valor: (m) => (m.contratos ? m.implantacao : null), ref: (s) => mediaFechados(s.porMes, 'implantacao'), refTexto: (r) => `Média por mês: ${moeda(r)}`,
+        dica: (m) => ` Implantação: ${moeda(m.implantacao)} · ${num(m.contratos)} contrato${m.contratos === 1 ? '' : 's'}` },
+      { chave: 'mensalidade', moeda: true, valor: (m) => (m.contratos ? m.mensalidade : null), ref: (s) => mediaFechados(s.porMes, 'mensalidade'), refTexto: (r) => `Média por mês: ${moeda(r)}`,
+        dica: (m) => ` Mensalidade: ${moeda(m.mensalidade)} · ${num(m.contratos)} contrato${m.contratos === 1 ? '' : 's'}` },
+      { chave: 'contratos', moeda: false, empilhado: true, ref: (s) => mediaFechados(s.porMes, 'contratos'), refTexto: (r) => `Média por mês: ${decimal(r)} contrato${r !== null && r.toFixed(1) === '1.0' ? '' : 's'}` },
+    ];
+    const curto = (v) => (v >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',').replace(',0', '')}k` : num(Math.round(v)));
+    const cabeRotulo = (ctx) => ctx.chart.chartArea && (ctx.chart.chartArea.width / meses.length) >= 30;
+
+    const graficos = QUADROS.map((q) => {
+      const datasets = q.empilhado
+        ? [
+          { label: 'Facebook Ads', data: [], backgroundColor: [], stack: 'c', borderRadius: 4, borderSkipped: false, maxBarThickness: 30 },
+          { label: 'Orgânico', data: [], backgroundColor: [], stack: 'c', borderRadius: 4, borderSkipped: false, maxBarThickness: 30 },
+        ]
+        : [{ label: q.chave, data: [], backgroundColor: [], borderRadius: 5, borderSkipped: false, maxBarThickness: 30 }];
+      return new Chart(document.getElementById(`chartMes-${q.chave}`), {
+        type: 'bar',
+        plugins: [...PLUGINS, pluginReferencia, pluginAvisoMes],
+        data: { labels: meses, datasets },
+        options: {
+          layout: { padding: { top: 6 } },
+          plugins: {
+            legend: { display: !!q.empilhado, position: 'bottom' },
+            tooltip: {
+              filter: (item) => item.raw !== null && (!q.empilhado || item.raw > 0),
+              callbacks: {
+                title: (itens) => { const i = itens[0].dataIndex; return `${NOMES_MES[i] || meses[i]}${i === emAndamento ? ' (em andamento)' : ''}`; },
+                label: (ctx) => (q.empilhado ? ` ${ctx.dataset.label}: ${num(ctx.raw)}` : q.dica(ctx.chart.$serie.porMes[ctx.dataIndex])),
+                footer: (itens) => (q.empilhado ? `Total: ${num(soma(itens.map((i) => i.raw)))} contrato(s)` : ''),
+              },
+            },
+            datalabels: q.empilhado
+              ? rotulo({ color: (ctx) => (ctx.datasetIndex === 0 ? '#fff' : CORES.texto), anchor: 'center', align: 'center', display: (ctx) => ctx.dataset.data[ctx.dataIndex] > 0 && cabeRotulo(ctx), formatter: (v) => num(v) })
+              : rotulo({ anchor: 'end', align: 'top', offset: 2, font: { family: "'DM Mono', monospace", weight: '500', size: 10 }, display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null && cabeRotulo(ctx), formatter: (v) => curto(v) }),
+            referencia: {},
+            avisoMes: {},
+          },
+          scales: {
+            x: { grid: { display: false }, border: { display: false }, stacked: !!q.empilhado, ticks: { color: CORES.texto2, font: { weight: '500' } } },
+            y: { ...eixoValores, beginAtZero: true, stacked: !!q.empilhado, grace: '15%', suggestedMax: q.moeda ? undefined : 3, ticks: q.moeda ? { callback: (v) => moedaCurta(v) } : { precision: 0 } },
           },
         },
-        scales: { x: eixoMeses, y: { ...eixoValores, beginAtZero: true, suggestedMax: 30, ticks: { callback: (v) => `${v}%` } } },
-      },
+      });
     });
 
-    // ---- 2. Ticket médio de implantação por mês (linha do time) ----
-    new Chart(document.getElementById('chartTicketMensal'), {
-      type: 'line',
-      plugins: PLUGINS,
-      data: {
-        labels: meses,
-        datasets: [{
-          label: 'Ticket médio de implantação',
-          data: timePorMes.map((m) => m.ticketImpl),
-          borderColor: CORES.primaria, backgroundColor: CORES.primaria,
-          borderWidth: 2.5, cubicInterpolationMode: 'monotone', pointRadius: 4, pointHoverRadius: 6, spanGaps: false,
-          datalabels: rotulo({ align: 'top', offset: 6, font: { family: "'DM Mono', monospace", weight: '500', size: 10 }, display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null && ctx.chart.width > 600, formatter: (v) => mil(v) }),
-        }],
-      },
-      options: {
-        layout: { padding: { top: 18, left: 10, right: 28 } },
-        plugins: {
-          legend: { display: false },
-          tooltip: { callbacks: { label: (ctx) => {
-            const m = timePorMes[ctx.dataIndex];
-            return ` ${moeda(m.ticketImpl)} (${moeda(m.implantacao)} ÷ ${num(m.contratos)} contrato(s))`;
-          } } },
-        },
-        scales: { x: eixoMeses, y: { ...eixoValores, beginAtZero: true, grace: '15%', ticks: { callback: (v) => moedaCurta(v) } } },
-      },
+    const desenharMesAMes = (escolha) => {
+      const v = vendedores.find((x) => x.nome === escolha);
+      const serie = v ? { porMes: v.porMes, ano: v } : { porMes: timePorMes, ano: time };
+      const cor = v ? Aethos.corVendedor(v.nome, vendedores.indexOf(v)) : CORES.primaria;
+      const corMes = (base) => meses.map((_, i) => (i === emAndamento ? Aethos.hexToRgba(base, 0.4) : base));
+      QUADROS.forEach((q, k) => {
+        const g = graficos[k];
+        g.$serie = serie;
+        if (q.empilhado) {
+          g.data.datasets[0].data = serie.porMes.map((m) => (m ? m.contr_fb : null));
+          g.data.datasets[0].backgroundColor = corMes(CORES.fb);
+          g.data.datasets[1].data = serie.porMes.map((m) => (m ? m.contr_org : null));
+          g.data.datasets[1].backgroundColor = corMes(CORES.org);
+        } else {
+          g.data.datasets[0].data = serie.porMes.map((m) => (m ? q.valor(m) : null));
+          g.data.datasets[0].backgroundColor = corMes(cor);
+        }
+        const ref = q.ref(serie);
+        g.options.plugins.referencia = ref ? { valor: ref, texto: q.refTexto(ref) } : {};
+        g.options.plugins.avisoMes = { textos: serie.porMes.map((m) => (!m ? 'Fora do time' : m.contratos ? '' : 'Sem contratos')) };
+        g.update();
+        const pill = document.getElementById(`ref-${q.chave}`);
+        if (pill) pill.textContent = ref ? q.refTexto(ref) : 'Sem contratos no ano';
+      });
+    };
+
+    const seletor = document.getElementById('seletor-vendedor');
+    seletor.innerHTML = [`<button type="button" class="is-active" data-vendedor="" aria-pressed="true">Todos</button>`,
+      ...vendedores.map((v, i) => `<button type="button" data-vendedor="${escapeHtml(v.nome)}" aria-pressed="false"><span class="legend__swatch" style="background:${Aethos.corVendedor(v.nome, i)}"></span>${escapeHtml(v.nome)}</button>`)].join('');
+    seletor.querySelectorAll('button').forEach((botao, _, todos) => {
+      botao.addEventListener('click', () => {
+        todos.forEach((b) => { b.classList.toggle('is-active', b === botao); b.setAttribute('aria-pressed', String(b === botao)); });
+        desenharMesAMes(botao.dataset.vendedor);
+      });
     });
+    desenharMesAMes('');
 
     // ---- 3. Receita gerada por reunião realizada (barras horizontais) ----
     const porReuniao = [...vendedores].sort((a, b) => (b.porReuniao || 0) - (a.porReuniao || 0));
