@@ -458,6 +458,9 @@ a { color: inherit; }
 /* ---------- Visão "Vendedores" ---------- */
 .secao__nota { color: var(--muted); font-size: 12px; margin-top: 10px; }
 .secao-vazia { margin-top: 24px; margin-bottom: 28px; }
+.total-vendas { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: -4px 0 14px; }
+.total-vendas__valor { font-family: var(--font-num); font-size: 28px; font-weight: 500; color: var(--navy); letter-spacing: -.01em; }
+.total-vendas__sub { font-size: 12px; font-weight: 600; color: var(--text-2); }
 .secao-vazia .vazio { margin: 0 auto; }
 
 /* Pódio: 1º ouro, 2º prata, 3º bronze */

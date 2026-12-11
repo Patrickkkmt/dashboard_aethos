@@ -323,6 +323,63 @@
     Aethos.configurarChartJs();
     const eixoMeses = { grid: { display: false }, border: { display: false }, ticks: { color: CORES.texto2, font: { weight: '500' } } };
 
+    // ---- 0. Total vendido no ano por vendedor (implantação e mensalidade), com chave de canal ----
+    const CANAIS = {
+      total: { nome: 'Facebook Ads + Orgânico', impl: (v) => v.implantacao, mens: (v) => v.mensalidade, contr: (v) => v.contratos },
+      fb: { nome: 'Facebook Ads', impl: (v) => v.impl_fb, mens: (v) => v.mens_fb, contr: (v) => v.contr_fb },
+      org: { nome: 'Orgânico', impl: (v) => v.impl_org, mens: (v) => v.mens_org, contr: (v) => v.contr_org },
+    };
+    const quadroTotal = (chave) => {
+      altura(`box-total-${chave}`, Math.max(220, vendedores.length * 50 + 30));
+      const grafico = new Chart(document.getElementById(`chartTotal-${chave}`), {
+        type: 'bar',
+        plugins: PLUGINS,
+        data: { labels: [], datasets: [{ label: chave === 'impl' ? 'Implantação' : 'Mensalidade', data: [], backgroundColor: [], borderRadius: 6, borderSkipped: false, maxBarThickness: 26 }] },
+        options: {
+          indexAxis: 'y',
+          layout: { padding: { right: 118 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => ` ${moeda(ctx.parsed.x)} · ${ctx.dataset.extra[ctx.dataIndex]}` } },
+            datalabels: rotulo({
+              anchor: 'end', align: 'end', offset: 6,
+              formatter: (v, ctx) => `${moeda(v)}  ${ctx.dataset.partes[ctx.dataIndex]}`,
+            }),
+          },
+          scales: { x: { ...eixoValores, beginAtZero: true, ticks: { maxRotation: 0, autoSkipPadding: 14, callback: (v) => moedaCurta(v) } }, y: eixoCategorias },
+        },
+      });
+      const desenhar = (canal) => {
+        const c = CANAIS[canal];
+        const valorDe = chave === 'impl' ? c.impl : c.mens;
+        const lista = [...vendedores].map((v) => ({ v, valor: valorDe(v) || 0, contratos: c.contr(v) || 0 }))
+          .sort((a, b) => b.valor - a.valor || Aethos.ordemVendedor(a.v.nome) - Aethos.ordemVendedor(b.v.nome));
+        const total = soma(lista.map((i) => i.valor));
+        const contratos = soma(lista.map((i) => i.contratos));
+        document.getElementById(`total-${chave}-valor`).textContent = moeda(total);
+        document.getElementById(`total-${chave}-sub`).textContent = `${c.nome} · ${num(contratos)} contrato${contratos === 1 ? '' : 's'}`;
+        renderPodio(document.getElementById(`podio-total-${chave}`),
+          lista.map((i) => ({ nome: i.v.nome, valor: i.valor, texto: moedaCurta(i.valor) })),
+          `Nenhuma venda pelo ${c.nome} neste ano.`);
+        const ds = grafico.data.datasets[0];
+        grafico.data.labels = lista.map((i) => i.v.nome);
+        ds.data = lista.map((i) => i.valor);
+        ds.backgroundColor = lista.map((i) => Aethos.corVendedor(i.v.nome, nomes.indexOf(i.v.nome)));
+        ds.partes = lista.map((i) => (total ? `(${taxa(i.valor, total)})` : ''));
+        ds.extra = lista.map((i) => `${num(i.contratos)} contrato(s) · ${total ? taxa(i.valor, total, 1) : '0%'} do total`);
+        grafico.update();
+      };
+      document.querySelectorAll(`.segmented[data-total="${chave}"] button`).forEach((botao, _, todos) => {
+        botao.addEventListener('click', () => {
+          todos.forEach((b) => { b.classList.toggle('is-active', b === botao); b.setAttribute('aria-pressed', String(b === botao)); });
+          desenhar(botao.dataset.canal);
+        });
+      });
+      desenhar('total');
+    };
+    quadroTotal('impl');
+    quadroTotal('mens');
+
     // ---- 1. Conversão mensal de cada vendedor (linhas) ----
     new Chart(document.getElementById('chartConvMensal'), {
       type: 'line',

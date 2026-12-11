@@ -18,6 +18,50 @@
 
   <div class="charts-grid">
 
+    <!-- Total de implantação no ano -->
+    <article class="card">
+      <div class="card__head">
+        <div>
+          <h2 class="card__title">Total de implantação no ano</h2>
+          <p class="card__subtitle">Quem está na frente em implantação vendida</p>
+        </div>
+        <div class="segmented" role="group" aria-label="Canal da implantação" data-total="impl">
+          <button type="button" class="is-active" data-canal="total" aria-pressed="true">Todos</button>
+          <button type="button" data-canal="fb" aria-pressed="false">Facebook Ads</button>
+          <button type="button" data-canal="org" aria-pressed="false">Orgânico</button>
+        </div>
+      </div>
+      <div class="card__accent"></div>
+      <div class="total-vendas">
+        <span class="total-vendas__valor" id="total-impl-valor">–</span>
+        <span class="total-vendas__sub" id="total-impl-sub"></span>
+      </div>
+      <div class="podio" id="podio-total-impl"></div>
+      <div class="chart-box" id="box-total-impl" style="--h: 240px"><canvas id="chartTotal-impl"></canvas></div>
+    </article>
+
+    <!-- Total de mensalidade no ano -->
+    <article class="card">
+      <div class="card__head">
+        <div>
+          <h2 class="card__title">Total de mensalidade no ano</h2>
+          <p class="card__subtitle">Quem está na frente em mensalidade vendida</p>
+        </div>
+        <div class="segmented" role="group" aria-label="Canal da mensalidade" data-total="mens">
+          <button type="button" class="is-active" data-canal="total" aria-pressed="true">Todos</button>
+          <button type="button" data-canal="fb" aria-pressed="false">Facebook Ads</button>
+          <button type="button" data-canal="org" aria-pressed="false">Orgânico</button>
+        </div>
+      </div>
+      <div class="card__accent"></div>
+      <div class="total-vendas">
+        <span class="total-vendas__valor" id="total-mens-valor">–</span>
+        <span class="total-vendas__sub" id="total-mens-sub"></span>
+      </div>
+      <div class="podio" id="podio-total-mens"></div>
+      <div class="chart-box" id="box-total-mens" style="--h: 240px"><canvas id="chartTotal-mens"></canvas></div>
+    </article>
+
     <!-- Conversão mensal por vendedor -->
     <article class="card span-2">
       <div class="card__head">
